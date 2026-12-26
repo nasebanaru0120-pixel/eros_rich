@@ -231,6 +231,17 @@
     .card,.meishiki,.mech-row,.tenkan,.client-head{box-shadow:none!important;}
     #chatMsgs{max-height:none!important;overflow:visible!important;}
   }
+  /* ココナラ納品用の印刷(?coconala=1 で開いたときだけ使う。body.coco-print が付いている間だけ効く) */
+  #cocoDoc{display:none;}
+  @media print{
+    body.coco-print>*{display:none!important;}
+    body.coco-print>#cocoDoc{display:table!important;width:100%;border-collapse:collapse;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #cocoDoc .coco-space{height:14mm;padding:0;}
+    #cocoDoc .coco-main{padding:0 16mm;}
+    #cocoDoc .card{overflow:visible;margin-bottom:16px;}
+    #cocoDoc .card-h{border-radius:12px 12px 0 0;break-after:avoid;}
+    #cocoDoc .card,#cocoDoc .mech-row,#cocoDoc .layer,#cocoDoc .tstep,#cocoDoc .tenkan,#cocoDoc .action-line,#cocoDoc .legal{break-inside:avoid;}
+  }
 </style>
 </head>
 <body>
@@ -1205,6 +1216,8 @@ $("fullBtn").addEventListener("click",async()=>{
   chartCard.className="meishiki";chartCard.innerHTML=chartHTML(MS);
   FB.appendChild(chartCard);
 
+  if(COCO_MODE)ctx+=COCO_RULE;
+
   /* ===== 悩みの場面を自動判定し、以降の全項目に焦点として渡す ===== */
   try{
     const dj=await askJSON(ctx,`この人の「いちばん深い悩み」と「叶えたい未来」を読み、いま最も困っている場面を判定してください。JSON形式のみで出力:
@@ -1218,6 +1231,7 @@ $("fullBtn").addEventListener("click",async()=>{
 
   /* ================= セクション定義(⓪〜⑮ 完全版) ================= */
   const SECS=[];
+  // opts.coco: ココナラ納品用PDFに入れる項目だけに付ける、PDFでの見出し
   const add=(title,prompt,render,opts)=>SECS.push(Object.assign({title,prompt,render},opts||{}));
 
   /* ⓪ 現在地点 */
@@ -1227,7 +1241,8 @@ $("fullBtn").addEventListener("click",async()=>{
 "mech":[{"star":"星名","pos":"柱と種別","effect":"作用名(12字以内)","result":"人生でどう現れているか。50字以内"} を年柱・月柱・日柱から1つずつ計3つ],
 "body":"3つの作用の組み合わせが現在の状況を生んでいる構造の解説。本人の記述の要約ではなく星から因果を導く。160字以内",
 "tenkan":"現在地の読み替えパンチライン。38字以内"}`,
-  (j,b)=>{b.innerHTML=`<div class="bodytext" style="font-size:14px;font-weight:600;margin-bottom:12px;">${paras(j.declare)}</div>${mech(j.mech)}<div class="bodytext" style="margin-top:12px;">${paras(j.body)}</div>${tenkan(j.tenkan)}`;});
+  (j,b)=>{b.innerHTML=`<div class="bodytext" style="font-size:14px;font-weight:600;margin-bottom:12px;">${paras(j.declare)}</div>${mech(j.mech)}<div class="bodytext" style="margin-top:12px;">${paras(j.body)}</div>${tenkan(j.tenkan)}`;},
+  {coco:"現在地点 — なぜ、いまここにいるのか"});
 
   /* あなたの魅力の三層構造 */
   add("あなたの魅力の三層構造",
@@ -1239,7 +1254,8 @@ $("fullBtn").addEventListener("click",async()=>{
  {"star":"YEAR_TUHEN","label":"深まるほど分かる魅力","copy":"第三階層:関わりが深まるほど相手が信頼し直す本質的な魅力。60字以内"}],
 "total":"三層を統合した、この人だけの魅力の宣言。90字以内",
 "tenkan":"自己評価と周囲からの評価のギャップに関する思考の転換。38字以内"}`,
-  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div>${j.layers.map((l,i)=>`<div class="layer"><div class="star"><span>第${["一","二","三"][i]}階層</span><b>${esc(l.star)}</b></div><div class="txt"><b>${esc(l.label)}</b>${esc(l.copy)}</div></div>`).join("")}<div class="action-line">${esc(j.total)}</div>${tenkan(j.tenkan)}`;});
+  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div>${j.layers.map((l,i)=>`<div class="layer"><div class="star"><span>第${["一","二","三"][i]}階層</span><b>${esc(l.star)}</b></div><div class="txt"><b>${esc(l.label)}</b>${esc(l.copy)}</div></div>`).join("")}<div class="action-line">${esc(j.total)}</div>${tenkan(j.tenkan)}`;},
+  {coco:"あなたの魅力の三層構造"});
 
   /* ② 非言語的な魅力・信頼 */
   add("非言語的な魅力・信頼 — なぜ周りの人はあなたに惹かれるのか",
@@ -1248,7 +1264,8 @@ $("fullBtn").addEventListener("click",async()=>{
 "aura":"年柱YEAR_STAGEの象意を核に、その魅力の正体を例え話を交えて言語化。110字以内",
 "tokko":"相手が抱える寂しさ・不安に対し、月柱(MONTH_TUHEN×MONTH_STAGE)のどの側面が心理的な特効薬として効くのかの言語化。110字以内",
 "tenkan":"「惹かれる理由」に関する思考の転換。36字以内"}`,
-  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="bodytext">${paras(j.aura)}</div>${j.tokko&&j.tokko.trim()?`<div class="mech" style="margin-top:12px;"><div class="mech-row"><div class="m-star" style="background:#fdf8ec;"><b style="color:var(--gold-deep);">あなたの魔法</b><span>効く理由</span></div><div class="m-body">${esc(j.tokko)}</div></div></div>`:""}${tenkan(j.tenkan)}`;});
+  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="bodytext">${paras(j.aura)}</div>${j.tokko&&j.tokko.trim()?`<div class="mech" style="margin-top:12px;"><div class="mech-row"><div class="m-star" style="background:#fdf8ec;"><b style="color:var(--gold-deep);">あなたの魔法</b><span>効く理由</span></div><div class="m-body">${esc(j.tokko)}</div></div></div>`:""}${tenkan(j.tenkan)}`;},
+  {coco:"信頼されやすい理由"});
 
   /* ④ NG行動とリカバリー */
   add("NG行動とリカバリー",
@@ -1257,7 +1274,8 @@ $("fullBtn").addEventListener("click",async()=>{
 "ng":[{"scene":"やらかしがちな失敗例(具体的)。48字以内","why":"どの星のどんな作用がそれを引き起こすか。50字以内"},{"scene":"","why":""}],
 "recovery":"やらかした時の具体的リカバリー策(相手との関係修復)。80字以内",
 "story":"その失敗すら魅力に変わる流れの作り方(ストーリー構築)。75字以内"}`,
-  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="mech">${j.ng.map(n=>`<div class="mech-row"><div class="m-star"><b>NG</b><span>やらかし例</span></div><div class="m-body"><b>${esc(n.scene)}</b>${esc(n.why)}</div></div>`).join("")}<div class="mech-row"><div class="m-star" style="background:#fdf8ec;"><b style="color:var(--gold-deep);">回復</b><span>リカバリー</span></div><div class="m-body">${esc(j.recovery)}</div></div></div><div class="action-line">失敗を魅力に: ${esc(j.story)}</div>`;});
+  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="mech">${j.ng.map(n=>`<div class="mech-row"><div class="m-star"><b>NG</b><span>やらかし例</span></div><div class="m-body"><b>${esc(n.scene)}</b>${esc(n.why)}</div></div>`).join("")}<div class="mech-row"><div class="m-star" style="background:#fdf8ec;"><b style="color:var(--gold-deep);">回復</b><span>リカバリー</span></div><div class="m-body">${esc(j.recovery)}</div></div></div><div class="action-line">失敗を魅力に: ${esc(j.story)}</div>`;},
+  {coco:"NG行動とリカバリー"});
 
   /* ⑤ 悩み */
   add("⑤ 悩みに対する命式的原因と解決策",
@@ -1268,7 +1286,8 @@ $("fullBtn").addEventListener("click",async()=>{
 "body":"陰転から陽転へ切り替えるスイッチの入れ方。生い立ちの一点を証拠として引用してよい。130字以内",
 "rolemodel":"似た困難を乗り越えた実在のロールモデルと乗り越え方。55字以内",
 "tenkan":"この悩みの読み替えパンチライン。40字以内"}`,
-  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="mech"><div class="mech-row"><div class="m-star"><b>陰転</b><span>いまの状態</span></div><div class="m-body">${esc(j.inten)}</div></div><div class="mech-row"><div class="m-star" style="background:#fdf8ec;"><b style="color:var(--gold-deep);">陽転</b><span>本来の姿</span></div><div class="m-body">${esc(j.youten)}</div></div></div><div class="bodytext">${paras(j.body)}</div><div class="rolemodel">${esc(j.rolemodel)}</div>${tenkan(j.tenkan)}`;});
+  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="mech"><div class="mech-row"><div class="m-star"><b>陰転</b><span>いまの状態</span></div><div class="m-body">${esc(j.inten)}</div></div><div class="mech-row"><div class="m-star" style="background:#fdf8ec;"><b style="color:var(--gold-deep);">陽転</b><span>本来の姿</span></div><div class="m-body">${esc(j.youten)}</div></div></div><div class="bodytext">${paras(j.body)}</div><div class="rolemodel">${esc(j.rolemodel)}</div>${tenkan(j.tenkan)}`;},
+  {coco:"悩みの原因とヒント"});
 
   /* 今後伸ばすといい方向性 */
   add("今後伸ばすといい方向性",
@@ -1278,7 +1297,8 @@ $("fullBtn").addEventListener("click",async()=>{
 "relHint":"場面が恋愛・人間関係に関係する場合のみ、今後の関わり方で意識するとよい『受け取り方』『立ち回り方』を1つ具体的に。関係が薄い場合は空文字でよい。60字以内",
 "hint":"場面が仕事・独立に関係する場合のみ、この星の並びに合いそうな方向性を1つだけ軽く提案(深いブランディング設計はしない)。関係が薄い場合は空文字でよい。60字以内",
 "tenkan":"伸びしろに関する思考の転換。36字以内"}`,
-  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="bodytext">${paras(j.direction)}</div>${j.relHint&&j.relHint.trim()?`<div class="action-line">${esc(j.relHint)}</div>`:""}${j.hint&&j.hint.trim()?`<div class="action-line">${esc(j.hint)}</div>`:""}${tenkan(j.tenkan)}`;});
+  (j,b)=>{b.innerHTML=`<div class="catch">${esc(j.catch)}</div><div class="bodytext">${paras(j.direction)}</div>${j.relHint&&j.relHint.trim()?`<div class="action-line">${esc(j.relHint)}</div>`:""}${j.hint&&j.hint.trim()?`<div class="action-line">${esc(j.hint)}</div>`:""}${tenkan(j.tenkan)}`;},
+  {coco:"今後の方向性"});
 
   /* 相性(任意) */
   if(PMS){
@@ -1418,7 +1438,8 @@ ${C.relDetail?`【お相手との現状】${C.relDetail}`:""}`});
   (j,b)=>{b.innerHTML=`<div class="action-line" style="margin-top:0;">まず今日: ${esc(j.first)}</div>
     <div class="zubo-title" style="margin-top:14px;">アクションプラン</div>
     <div class="timeline"><div class="tstep"><div class="when">短期</div><p>${esc(j.plan.short)}</p></div><div class="tstep"><div class="when">中期</div><p>${esc(j.plan.mid)}</p></div><div class="tstep"><div class="when">長期</div><p>${esc(j.plan.long)}</p></div></div>
-    <div class="tenkan" style="margin-top:16px;"><div class="t-label">${esc(C.name)}${C.honorific}へ</div><div class="t-body" style="font-size:14px;">${esc(j.message)}</div></div>`;});
+    <div class="tenkan" style="margin-top:16px;"><div class="t-label">${esc(C.name)}${C.honorific}へ</div><div class="t-body" style="font-size:14px;">${esc(j.message)}</div></div>`;},
+  {coco:"アクションプラン"});
 
   /* ===== プレースホルダ差し込み & 並列生成(3並列) ===== */
   const fill=s=>s
@@ -1429,6 +1450,7 @@ ${C.relDetail?`【お相手との現状】${C.relDetail}`:""}`});
     .replaceAll("NIKKAN",MS.nikkan)
     .replaceAll("PARTNER_NIKKAN",PMS?PMS.nikkan+"("+KANSHI_STORY[PMS.nikkan]+")":"");
   const slots=SECS.map(s=>({s,body:cardShell(FB,s.title,s.eros)}));
+  slots.forEach(({s,body})=>{if(s.coco)body.parentElement.dataset.coco=s.coco;});
   let cursor=0;
   async function worker(){
     while(cursor<slots.length){
@@ -1439,18 +1461,21 @@ ${C.relDetail?`【お相手との現状】${C.relDetail}`:""}`});
         s.render(j,body);
         try{DIGEST.push(s.title+" → "+(j.catch||j.total||j.declare||j.message||(j.plan?j.plan.long:"")||""));}catch(_){}
         body.innerHTML=body.innerHTML.replaceAll("DAY_KANSHI",p.day.kanshi);
+        body.parentElement.dataset.done="1";
       }catch(e){body.innerHTML=failMsg(e);}
     }
   }
   await Promise.all([worker(),worker(),worker()]);
   try{
     const matomeBody=cardShell(FB,"まとめ — 今日伝えたこと");
+    matomeBody.parentElement.dataset.coco="まとめ";
     const mj=await askJSONSafe(ctx,
 `以下は${C.name}${C.honorific}への鑑定で伝えた要点の一覧。これを、読解力に自信がない人でも一読で理解できるくらい平易な言葉で(専門用語や星の名前は使わず日常語だけで)言い換えてまとめ直す。単なる要約ではなく、一番伝えたいメッセージを軸に、次にどう動けばいいかが分かる形で締めくくる。JSON形式のみで出力:
 【鑑定で伝えた要点】
 ${DIGEST.map((d,i)=>`${i+1}. ${d}`).join("\n")}
 {"matome":"平易な言葉でのまとめ。4〜5文、220字以内"}`);
     matomeBody.innerHTML=`<div class="bodytext">${paras(mj.matome)}</div>`;
+    if(mj.matome)matomeBody.parentElement.dataset.done="1";
   }catch(e){}
   const partnerCtx=PMS?`
 【お相手(${C.relType}):${C.pName}さん】生年月日:${C.pBday}
@@ -1474,6 +1499,63 @@ ${prevDiag.digest.join("\n")}`:"";
     $("chatStartBtn")._wired=true;
   }
 });
+
+/* ================= ココナラ納品用PDF(運営者用) =================
+   ?coconala=1 を付けて開いたときだけボタンが出る。解禁コードはこれまで通り必要で、ここに秘密は置かない。
+   相性とErosは「まとめ」に内容が混ざるため、このモードでは入力欄ごと外して作らない。 */
+const COCO_MODE=new URLSearchParams(location.search).get("coconala")==="1";
+const COCO_RULE=`
+【納品形式の指定・全項目に共通】この鑑定は文書だけで納品する。「Eros」「エロス」という言葉や性的な話題は使わず、「本質的な欲求」など日常の言葉で書くこと。チャット・LINE・ウェブサイト・追加購入への案内は書かないこと。`;
+const COCO_NG_WORDS=/eros|エロス|性欲|官能|チャット|LINE|https?:|www\./i;
+let cocoCleanup=()=>{};
+function printCoco(msg){
+  cocoCleanup(); // 前回の印刷の片づけが済んでいないとき(afterprint が来ない端末)に二重にしない
+  const cards=[...document.querySelectorAll("#fullBlocks [data-coco]")];
+  const waiting=cards.filter(c=>!c.dataset.done).map(c=>c.dataset.coco);
+  if(!cards.some(c=>c.dataset.coco==="まとめ"))waiting.push("まとめ");
+  if(waiting.length){
+    msg.textContent=`まだできていない項目があります: ${waiting.join("、")}。しばらく待っても変わらないときは、作り直しが必要です。`;
+    return;
+  }
+  const doc=document.createElement("table");
+  doc.id="cocoDoc";
+  // 余白0にするとブラウザがURLや日付を印刷しない。ページごとの上下の余白は thead / tfoot の繰り返しで作る
+  doc.innerHTML=`<thead><tr><td class="coco-space"></td></tr></thead><tfoot><tr><td class="coco-space"></td></tr></tfoot><tbody><tr><td class="coco-main"><div class="client-head"><div class="nm">${esc(C.name)} 様</div><div class="sub">四柱推命 鑑定書</div></div></td></tr></tbody>`;
+  const main=doc.querySelector(".coco-main");
+  cards.forEach(c=>{
+    const copy=c.cloneNode(true);
+    copy.querySelector(".card-h").textContent=c.dataset.coco;
+    main.appendChild(copy);
+  });
+  main.appendChild(document.querySelector("#viewFullResult .legal").cloneNode(true));
+  const found=cards.filter(c=>COCO_NG_WORDS.test(c.querySelector(".card-b").textContent)).map(c=>c.dataset.coco);
+  msg.textContent=found.length?`Eros・チャット・LINEなどの言葉が入っているかもしれません。送る前に確認してください: ${found.join("、")}`:"";
+
+  const pageStyle=document.createElement("style");
+  pageStyle.textContent="@page{size:A4;margin:0;}";
+  const title=document.title;
+  document.head.appendChild(pageStyle);
+  document.body.appendChild(doc);
+  document.body.classList.add("coco-print");
+  document.title=`鑑定書_${C.name}様`; // 保存するときのファイル名になる
+  cocoCleanup=()=>{
+    document.body.classList.remove("coco-print");
+    doc.remove();pageStyle.remove();document.title=title;
+    cocoCleanup=()=>{};
+  };
+  window.addEventListener("afterprint",()=>cocoCleanup(),{once:true});
+  window.print();
+}
+if(COCO_MODE){
+  const relField=$("relType").closest(".field");
+  [relField.previousElementSibling,relField,$("erosOn").closest(".field")].forEach(el=>el.classList.add("hidden"));
+  const btn=document.createElement("button");
+  btn.className="print-btn";btn.id="cocoPrintBtn";btn.textContent="📄 ココナラ用PDFを保存する";
+  const msg=document.createElement("div");
+  msg.className="hint";msg.id="cocoPrintMsg";msg.style.marginBottom="14px";
+  btn.addEventListener("click",()=>printCoco(msg));
+  document.querySelector("#viewFullResult .print-btn").after(btn,msg);
+}
 
 /* ================= 恋愛相性(単体・全年齢) ================= */
 $("loveBtn").addEventListener("click",async()=>{
